@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePaymentProofs } from "@/hooks/usePaymentProofs";
+import { useManagersEnabled } from "@/hooks/useManagersEnabled";
 import type { ProofQueueItem } from "@/lib/types/paymentProof";
 import { IDENTITY_DOCUMENT_TYPES } from "@/lib/types/student";
 import { Modal } from "@/components/ui";
@@ -20,6 +21,7 @@ function formatDocType(code: string): string {
 export function ProofReviewModal({ proof, onClose, onDone }: Props) {
   const t = useTranslations("paymentProofs");
   const { getDownloadUrl, approveProof, rejectProof, loading } = usePaymentProofs();
+  const managersEnabled = useManagersEnabled();
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [urlError, setUrlError] = useState<string | null>(null);
   const [mode, setMode] = useState<"view" | "reject">("view");
@@ -36,8 +38,10 @@ export function ProofReviewModal({ proof, onClose, onDone }: Props) {
 
   async function handleApprove() {
     setActionError(null);
+    // When managers are disabled, always activate directly — delegation is not available.
+    const shouldActivateDirectly = !managersEnabled ? true : activateDirectly;
     try {
-      await approveProof(proof.proofId, activateDirectly);
+      await approveProof(proof.proofId, shouldActivateDirectly);
       onDone();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t("approvingBtn"));
@@ -133,20 +137,22 @@ export function ProofReviewModal({ proof, onClose, onDone }: Props) {
 
         {mode === "view" && (
           <>
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={activateDirectly}
-                  onChange={(e) => setActivateDirectly(e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                {t("activateDirectlyLabel")}
-              </label>
-              <span className="text-xs text-gray-400">
-                {t("activateDirectlyHint")}
-              </span>
-            </div>
+            {managersEnabled && (
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={activateDirectly}
+                    onChange={(e) => setActivateDirectly(e.target.checked)}
+                    className="rounded border-gray-300"
+                  />
+                  {t("activateDirectlyLabel")}
+                </label>
+                <span className="text-xs text-gray-400">
+                  {t("activateDirectlyHint")}
+                </span>
+              </div>
+            )}
 
             <div className="flex gap-2">
               <button
