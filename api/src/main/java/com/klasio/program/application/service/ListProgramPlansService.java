@@ -39,6 +39,7 @@ public class ListProgramPlansService implements ListProgramPlansUseCase {
     private Map<UUID, String> resolveManagerNames(List<ProgramPlan> plans) {
         return plans.stream()
                 .map(ProgramPlan::getManagerId)
+                .filter(java.util.Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toMap(
                         Function.identity(),

@@ -242,11 +242,11 @@ class ProgramPlanTest {
         }
 
         @Test
-        @DisplayName("should reject null managerId on create")
-        void create_withNullManagerId_throwsNullPointerException() {
-            assertThrows(NullPointerException.class,
-                    () -> ProgramPlan.create(PROGRAM_ID, TENANT_ID, NAME, ProgramModality.HOURS_BASED, COST, HOURS,
-                            Collections.emptyList(), null, CREATED_BY));
+        @DisplayName("should allow null managerId on create (manager role may be disabled)")
+        void create_withNullManagerId_succeeds() {
+            ProgramPlan plan = ProgramPlan.create(PROGRAM_ID, TENANT_ID, NAME, ProgramModality.HOURS_BASED, COST, HOURS,
+                    Collections.emptyList(), null, CREATED_BY);
+            assertNull(plan.getManagerId());
         }
 
         @Test
@@ -389,15 +389,16 @@ class ProgramPlanTest {
         }
 
         @Test
-        @DisplayName("should reject null managerId on update")
-        void update_withNullManagerId_throwsNullPointerException() {
+        @DisplayName("should allow null managerId on update (manager role may be disabled)")
+        void update_withNullManagerId_succeeds() {
             ProgramPlan plan = ProgramPlan.create(
                     PROGRAM_ID, TENANT_ID, NAME, ProgramModality.HOURS_BASED, COST, HOURS,
                     Collections.emptyList(), MANAGER_ID, CREATED_BY);
+            plan.clearDomainEvents();
 
-            assertThrows(NullPointerException.class,
-                    () -> plan.update(NEW_NAME, NEW_COST, NEW_HOURS,
-                            Collections.emptyList(), null, UPDATED_BY));
+            plan.update(NEW_NAME, NEW_COST, NEW_HOURS, Collections.emptyList(), null, UPDATED_BY);
+
+            assertNull(plan.getManagerId());
         }
     }
 

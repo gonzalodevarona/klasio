@@ -52,6 +52,7 @@ public class ListAllPlansService implements ListAllPlansUseCase {
 
         Map<UUID, String> managerNames = plans.stream()
                 .map(ProgramPlan::getManagerId)
+                .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toMap(
                         Function.identity(),
