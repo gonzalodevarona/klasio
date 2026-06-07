@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
 import { useSidebarIdentity } from "@/hooks/useSidebarIdentity";
 import { usePendingProofsCount } from "@/hooks/usePaymentProofs";
+import { useManagersEnabled } from "@/hooks/useManagersEnabled";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import KLogo from "@/components/layout/KLogo";
 import TenantBrand from "@/components/layout/TenantBrand";
@@ -306,6 +307,7 @@ export default function Sidebar() {
     user?.roles.includes("SUPERADMIN") ||
     false;
   const pendingProofsCount = usePendingProofsCount(canSeeProofQueue);
+  const managersEnabled = useManagersEnabled();
 
   // Close mobile drawer on route change.
   useEffect(() => {
@@ -345,6 +347,13 @@ export default function Sidebar() {
 
   const navItemsByRole = makeNavItemsByRole(t);
   const navItems = user ? computeNavItems(user.roles, navItemsByRole) : [];
+
+  // Hide the /managers link for non-SUPERADMIN roles when the manager role is
+  // disabled for this tenant. SUPERADMIN always sees it (cross-tenant view).
+  const visibleNavItems =
+    managersEnabled || primaryUserRole === "SUPERADMIN"
+      ? navItems
+      : navItems.filter((item) => item.href !== "/managers");
 
   const tenantBrandActive =
     !!primaryUserRole && primaryUserRole !== "SUPERADMIN" && !tenantFetchFailed;
@@ -418,7 +427,7 @@ export default function Sidebar() {
             {/* Drawer nav */}
             <nav className="flex-1 px-3 py-4 overflow-y-auto">
               <NavLinks
-                items={navItems}
+                items={visibleNavItems}
                 pathname={pathname}
                 collapsed={false}
                 onLinkClick={() => setMobileOpen(false)}
@@ -484,7 +493,7 @@ export default function Sidebar() {
         {/* Sidebar nav */}
         <nav className="flex-1 px-2 py-4 overflow-y-auto overflow-x-hidden">
           <NavLinks
-            items={navItems}
+            items={visibleNavItems}
             pathname={pathname}
             collapsed={collapsed}
             pendingProofsCount={pendingProofsCount}
