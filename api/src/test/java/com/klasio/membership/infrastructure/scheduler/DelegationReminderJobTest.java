@@ -47,7 +47,7 @@ class DelegationReminderJobTest {
 
         job.sendDelegationReminders();
 
-        verify(eventPublisher).publishEvent(any());
+        verify(eventPublisher).publishEvent(any(Object.class));
         ArgumentCaptor<DelegationReminder> captor = ArgumentCaptor.forClass(DelegationReminder.class);
         verify(reminderAdapter).save(captor.capture());
         assertThat(captor.getValue().isReminderSent()).isTrue();

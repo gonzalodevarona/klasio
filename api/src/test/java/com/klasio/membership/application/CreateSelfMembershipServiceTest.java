@@ -58,7 +58,7 @@ class CreateSelfMembershipServiceTest {
     }
 
     @Test
-    @DisplayName("happy path: creates membership in PENDING_PAYMENT_VALIDATION and publishes MembershipCreated")
+    @DisplayName("happy path: creates membership in PENDING_PAYMENT and publishes MembershipCreated")
     void execute_validCommand_createsMembershipPendingPaymentValidation() {
         when(programPlanPort.findActivePlan(PLAN_ID, TENANT_ID)).thenReturn(Optional.of(ACTIVE_PLAN));
         StudentEnrollment enrollment = mock(StudentEnrollment.class);
@@ -74,7 +74,7 @@ class CreateSelfMembershipServiceTest {
         Membership result = service.execute(cmd);
 
         assertThat(result).isNotNull();
-        assertThat(result.getStatus()).isEqualTo(MembershipStatus.PENDING_PAYMENT_VALIDATION);
+        assertThat(result.getStatus()).isEqualTo(MembershipStatus.PENDING_PAYMENT);
         assertThat(result.isPaymentValidated()).isFalse();
         assertThat(result.getPurchasedHours()).isEqualTo(10);
         assertThat(result.getPlanId()).isEqualTo(PLAN_ID);
@@ -90,7 +90,7 @@ class CreateSelfMembershipServiceTest {
     }
 
     @Test
-    @DisplayName("membership is always created at PENDING_PAYMENT_VALIDATION — no bypass flags")
+    @DisplayName("membership is always created at PENDING_PAYMENT — student must upload proof first")
     void execute_alwaysCreatesPendingPaymentValidation_noBypassPossible() {
         when(programPlanPort.findActivePlan(PLAN_ID, TENANT_ID)).thenReturn(Optional.of(ACTIVE_PLAN));
         StudentEnrollment enrollment = mock(StudentEnrollment.class);
@@ -105,8 +105,8 @@ class CreateSelfMembershipServiceTest {
 
         Membership result = service.execute(cmd);
 
-        // Student cannot skip payment validation or activate directly
-        assertThat(result.getStatus()).isEqualTo(MembershipStatus.PENDING_PAYMENT_VALIDATION);
+        // Student starts at PENDING_PAYMENT — proof upload advances it to PENDING_PAYMENT_VALIDATION
+        assertThat(result.getStatus()).isEqualTo(MembershipStatus.PENDING_PAYMENT);
         assertThat(result.isPaymentValidated()).isFalse();
         assertThat(result.getActivatedBy()).isNull();
     }

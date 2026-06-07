@@ -61,7 +61,8 @@ class CorrectMarkServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(classDetailsPort.findClassSummary(TENANT_ID, CLASS_ID))
+        // lenient: professor_throwsAccessDenied short-circuits before this stub is used
+        lenient().when(classDetailsPort.findClassSummary(TENANT_ID, CLASS_ID))
                 .thenReturn(Optional.of(new ClassDetailsPort.ClassSummaryView(CLASS_ID, PROGRAM_ID, UUID.randomUUID())));
     }
 

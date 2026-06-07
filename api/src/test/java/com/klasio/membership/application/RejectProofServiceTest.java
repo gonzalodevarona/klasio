@@ -84,16 +84,12 @@ class RejectProofServiceTest {
         assertThat(membership.getStatus()).isEqualTo(MembershipStatus.PENDING_PAYMENT);
 
         verify(membershipRepository).save(membership);
-        verify(eventPublisher, atLeastOnce()).publishEvent(any());
+        verify(eventPublisher, atLeastOnce()).publishEvent(any(Object.class));
     }
 
     @Test
     @DisplayName("throws when rejection reason is blank")
     void throwsWhenReasonBlank() {
-        PaymentProof proof = pendingProof();
-        when(proofRepository.findById(TENANT_ID, PaymentProofId.of(PROOF_ID)))
-                .thenReturn(Optional.of(proof));
-
         assertThatThrownBy(() ->
                 service.execute(new RejectProofCommand(TENANT_ID, PROOF_ID, ADMIN_ID, "  ")))
                 .isInstanceOf(IllegalArgumentException.class);
