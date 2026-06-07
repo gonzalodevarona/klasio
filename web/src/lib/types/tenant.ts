@@ -23,6 +23,7 @@ export interface TenantDetail extends TenantSummary {
   createdBy: string;
   deactivatedAt: string | null;
   deactivatedBy: string | null;
+  managersEnabled: boolean;
 }
 
 export interface TenantListResponse {

@@ -57,6 +57,7 @@ export default function TenantForm() {
   const [contactState, setContactState] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [logo, setLogo] = useState<File | null>(null);
+  const [managersEnabled, setManagersEnabled] = useState(true);
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [apiError, setApiError] = useState<string | null>(null);
@@ -124,6 +125,7 @@ export default function TenantForm() {
       formData.append("contactState", contactState.trim());
       formData.append("contactCountry", selectedCountry!.name);
       formData.append("logo", logo!);
+      formData.append("managersEnabled", managersEnabled.toString());
 
       const created = await api.postForm<TenantDetail>("/tenants", formData);
       router.push(`/tenants/${created.slug}`);
@@ -354,6 +356,26 @@ export default function TenantForm() {
       </div>
 
       <LogoUpload onFileSelect={setLogo} error={fieldErrors.logo} required />
+
+      <div className="flex items-start gap-3">
+        <div className="flex items-center h-5 pt-0.5">
+          <input
+            id="managersEnabled"
+            type="checkbox"
+            checked={managersEnabled}
+            onChange={(e) => setManagersEnabled(e.target.checked)}
+            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label htmlFor="managersEnabled" className="text-sm font-medium text-gray-700">
+            Enable manager role
+          </label>
+          <p className="text-xs text-gray-500">
+            Allows assigning a manager to each program. Managers can delegate membership activation.
+          </p>
+        </div>
+      </div>
 
       <div className="pt-2">
         <button
