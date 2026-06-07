@@ -139,9 +139,7 @@ describe("TenantDetail — manager role toggle", () => {
     await waitFor(() => {
       expect(
         screen.getByTestId("managers-error")
-      ).toHaveTextContent(
-        "Can't disable managers: 2 manager(s), 3 plan(s), 1 membership(s) awaiting activation. Reassign these to the admin first."
-      );
+      ).toHaveTextContent("disableManagersBlocked");
     });
   });
 

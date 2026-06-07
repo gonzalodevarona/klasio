@@ -18,6 +18,7 @@ export default function TenantDetail({
   onDeactivated,
 }: TenantDetailProps) {
   const t = useTranslations("tenants.detail");
+  const tTenants = useTranslations("tenants");
   const tCommon = useTranslations("common");
   const [showConfirm, setShowConfirm] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
@@ -85,7 +86,11 @@ export default function TenantDetail({
           }
         ).blockers;
         setManagersError(
-          `Can't disable managers: ${blockers.activeManagers} manager(s), ${blockers.plansWithManager} plan(s), ${blockers.pending} membership(s) awaiting activation. Reassign these to the admin first.`
+          tTenants("disableManagersBlocked", {
+            activeManagers: blockers.activeManagers,
+            plansWithManager: blockers.plansWithManager,
+            pendingActivationMemberships: blockers.pending,
+          })
         );
       } else {
         setManagersError(
@@ -196,9 +201,9 @@ export default function TenantDetail({
         <div className="px-6 py-5 border-t border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-700">Manager role</p>
+              <p className="text-sm font-medium text-gray-700">{tTenants("managersEnabledLabel")}</p>
               <p className="text-xs text-gray-500">
-                Allow assigning managers to programs for delegated activation.
+                {tTenants("managersEnabledHelp")}
               </p>
             </div>
             <button

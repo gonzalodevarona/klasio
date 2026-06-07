@@ -137,7 +137,7 @@ export function ProofReviewModal({ proof, onClose, onDone }: Props) {
 
         {mode === "view" && (
           <>
-            {managersEnabled && (
+            {managersEnabled ? (
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                   <input
@@ -152,6 +152,10 @@ export function ProofReviewModal({ proof, onClose, onDone }: Props) {
                   {t("activateDirectlyHint")}
                 </span>
               </div>
+            ) : (
+              <p className="text-xs text-amber-600">
+                {t("delegationUnavailable")}
+              </p>
             )}
 
             <div className="flex gap-2">

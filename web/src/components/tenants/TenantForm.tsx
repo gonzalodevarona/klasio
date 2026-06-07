@@ -43,6 +43,7 @@ function validateEmail(email: string): boolean {
 
 export default function TenantForm() {
   const t = useTranslations("tenants.form");
+  const tTenants = useTranslations("tenants");
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -369,10 +370,10 @@ export default function TenantForm() {
         </div>
         <div>
           <label htmlFor="managersEnabled" className="text-sm font-medium text-gray-700">
-            Enable manager role
+            {tTenants("managersEnabledLabel")}
           </label>
           <p className="text-xs text-gray-500">
-            Allows assigning a manager to each program. Managers can delegate membership activation.
+            {tTenants("managersEnabledHelp")}
           </p>
         </div>
       </div>

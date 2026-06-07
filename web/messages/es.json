@@ -952,7 +952,8 @@
     "delegatedColDelegated": "Delegado",
     "delegatedActivateBtn": "Activar",
     "delegatedEmpty": "No hay membresías pendientes de activación.",
-    "delegatedLoading": "Cargando membresías delegadas…"
+    "delegatedLoading": "Cargando membresías delegadas…",
+    "delegationUnavailable": "La delegación al gerente no está disponible: el rol de gerente está deshabilitado para este tenant."
   },
   "notifications": {
     "bellAriaLabel": "Notificaciones",
@@ -985,6 +986,9 @@
     "colDiscipline": "Disciplina",
     "colStatus": "Estado",
     "colCreatedAt": "Fecha de creación",
+    "managersEnabledLabel": "Habilitar rol de gerente",
+    "managersEnabledHelp": "Cuando está deshabilitado, no se pueden crear ni asignar gerentes. Los planes no requerirán gerente y la activación de pagos siempre será directa.",
+    "disableManagersBlocked": "No se pueden deshabilitar los gerentes: {activeManagers} gerente(s), {plansWithManager} plan(es), {pendingActivationMemberships} membresía(s) en espera de activación. Reasigna estas responsabilidades al administrador primero.",
     "detail": {
       "labelDiscipline": "Disciplina",
       "labelLanguage": "Idioma",
@@ -1346,6 +1350,9 @@
     "modality": {
       "unlimited": "Ilimitado"
     }
+  },
+  "plans": {
+    "managerOptional": "Gerente (opcional)"
   },
   "csv": {
     "hours": {
