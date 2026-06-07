@@ -70,7 +70,8 @@ class CreateTenantServiceTest {
                 null,
                 null,
                 0,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         Tenant result = service.execute(command);
@@ -114,7 +115,8 @@ class CreateTenantServiceTest {
                 null,
                 null,
                 0,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         assertThatThrownBy(() -> service.execute(command))
@@ -152,7 +154,8 @@ class CreateTenantServiceTest {
                 logoData,
                 "image/png",
                 3,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         assertThatThrownBy(() -> service.execute(command))
@@ -188,7 +191,8 @@ class CreateTenantServiceTest {
                 logoData,
                 "image/png",
                 3,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         assertThatThrownBy(() -> service.execute(command))

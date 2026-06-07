@@ -381,7 +381,8 @@ class TenantControllerIntegrationTest {
                 USER_ID.toString(),
                 Instant.now(),
                 null,
-                null
+                null,
+                true
         );
 
         when(getTenantDetailUseCase.execute("liga-bogota")).thenReturn(detail);

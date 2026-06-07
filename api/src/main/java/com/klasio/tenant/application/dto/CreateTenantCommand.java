@@ -19,6 +19,7 @@ public record CreateTenantCommand(
         InputStream logoData,
         String logoContentType,
         long logoSize,
-        UUID createdBy
+        UUID createdBy,
+        boolean managersEnabled
 ) {
 }

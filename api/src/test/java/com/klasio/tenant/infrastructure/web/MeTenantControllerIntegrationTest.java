@@ -146,7 +146,8 @@ class MeTenantControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(TENANT_ID.toString()))
                 .andExpect(jsonPath("$.name").value("Acme League"))
-                .andExpect(jsonPath("$.logoUrl").value("https://s3.example.com/logos/acme.png?signed"));
+                .andExpect(jsonPath("$.logoUrl").value("https://s3.example.com/logos/acme.png?signed"))
+                .andExpect(jsonPath("$.managersEnabled").value(true));
 
         verify(logoStorage).generatePresignedUrl(eq("logos/acme.png"));
     }
