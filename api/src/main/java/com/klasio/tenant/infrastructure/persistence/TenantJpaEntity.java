@@ -70,6 +70,9 @@ public class TenantJpaEntity implements Persistable<UUID> {
     @Column(name = "deactivated_by")
     private UUID deactivatedBy;
 
+    @Column(name = "managers_enabled", nullable = false)
+    private boolean managersEnabled = true;
+
     protected TenantJpaEntity() {}
 
     public UUID getId() { return id; }
@@ -110,6 +113,8 @@ public class TenantJpaEntity implements Persistable<UUID> {
     public void setDeactivatedAt(Instant deactivatedAt) { this.deactivatedAt = deactivatedAt; }
     public UUID getDeactivatedBy() { return deactivatedBy; }
     public void setDeactivatedBy(UUID deactivatedBy) { this.deactivatedBy = deactivatedBy; }
+    public boolean isManagersEnabled() { return managersEnabled; }
+    public void setManagersEnabled(boolean managersEnabled) { this.managersEnabled = managersEnabled; }
 
     @Override
     public boolean isNew() { return isNew; }

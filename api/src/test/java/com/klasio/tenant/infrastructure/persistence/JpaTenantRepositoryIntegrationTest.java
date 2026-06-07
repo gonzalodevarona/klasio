@@ -103,6 +103,27 @@ class JpaTenantRepositoryIntegrationTest {
     }
 
     @Test
+    @DisplayName("should persist and read managersEnabled flag")
+    void persistsAndReadsManagersEnabledFlag() {
+        Tenant tenant = Tenant.create(
+                "Liga Barranquilla",
+                "Volleyball",
+                "es",
+                "America/Bogota",
+                TenantSlug.fromName("Liga Barranquilla"),
+                contact("barranquilla@liga.com"),
+                UUID.randomUUID(),
+                null
+        );
+        tenant.clearDomainEvents();
+
+        repository.save(tenant);
+
+        Tenant loaded = repository.findById(tenant.getId().value()).orElseThrow();
+        assertThat(loaded.isManagersEnabled()).isTrue();
+    }
+
+    @Test
     @DisplayName("should throw exception on unique slug constraint violation")
     void save_duplicateSlug_throwsException() {
         Tenant first = Tenant.create(
