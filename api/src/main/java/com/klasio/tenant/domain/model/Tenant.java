@@ -3,6 +3,8 @@ package com.klasio.tenant.domain.model;
 import com.klasio.shared.domain.DomainEvent;
 import com.klasio.tenant.domain.event.TenantCreated;
 import com.klasio.tenant.domain.event.TenantDeactivated;
+import com.klasio.tenant.domain.event.TenantManagersDisabled;
+import com.klasio.tenant.domain.event.TenantManagersEnabled;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -27,13 +29,14 @@ public class Tenant {
     private final UUID createdBy;
     private Instant deactivatedAt;
     private UUID deactivatedBy;
+    private boolean managersEnabled;
 
     private final List<DomainEvent> domainEvents = new ArrayList<>();
 
     private Tenant(TenantId id, TenantSlug slug, String name, String discipline,
                    String language, String timezone, String logoKey, ContactInfo contactInfo,
                    TenantStatus status, Instant createdAt, UUID createdBy,
-                   Instant deactivatedAt, UUID deactivatedBy) {
+                   Instant deactivatedAt, UUID deactivatedBy, boolean managersEnabled) {
         this.id = id;
         this.slug = slug;
         this.name = name;
@@ -47,6 +50,7 @@ public class Tenant {
         this.createdBy = createdBy;
         this.deactivatedAt = deactivatedAt;
         this.deactivatedBy = deactivatedBy;
+        this.managersEnabled = managersEnabled;
     }
 
     public static Tenant create(String name, String discipline, String language,
@@ -66,7 +70,7 @@ public class Tenant {
         TenantId id = TenantId.generate();
 
         Tenant tenant = new Tenant(id, slug, name, discipline, language, timezone, logoKey,
-                contactInfo, TenantStatus.ACTIVE, now, createdBy, null, null);
+                contactInfo, TenantStatus.ACTIVE, now, createdBy, null, null, true);
 
         tenant.domainEvents.add(new TenantCreated(id.value(), slug.value(), name, createdBy, now));
         return tenant;
@@ -76,9 +80,10 @@ public class Tenant {
                                       String discipline, String language, String timezone,
                                       String logoKey, ContactInfo contactInfo,
                                       TenantStatus status, Instant createdAt, UUID createdBy,
-                                      Instant deactivatedAt, UUID deactivatedBy) {
+                                      Instant deactivatedAt, UUID deactivatedBy,
+                                      boolean managersEnabled) {
         return new Tenant(id, slug, name, discipline, language, timezone, logoKey, contactInfo,
-                status, createdAt, createdBy, deactivatedAt, deactivatedBy);
+                status, createdAt, createdBy, deactivatedAt, deactivatedBy, managersEnabled);
     }
 
     public void deactivate(UUID deactivatedBy) {
@@ -91,6 +96,20 @@ public class Tenant {
         this.deactivatedBy = deactivatedBy;
         domainEvents.add(new TenantDeactivated(id.value(), deactivatedBy, now));
     }
+
+    public void enableManagers(UUID actorId) {
+        if (this.managersEnabled) return;
+        this.managersEnabled = true;
+        domainEvents.add(new TenantManagersEnabled(id.value(), actorId, false, true, Instant.now()));
+    }
+
+    public void disableManagers(UUID actorId) {
+        if (!this.managersEnabled) return;
+        this.managersEnabled = false;
+        domainEvents.add(new TenantManagersDisabled(id.value(), actorId, true, false, Instant.now()));
+    }
+
+    public boolean isManagersEnabled() { return managersEnabled; }
 
     public List<DomainEvent> getDomainEvents() { return Collections.unmodifiableList(domainEvents); }
     public void clearDomainEvents() { domainEvents.clear(); }
