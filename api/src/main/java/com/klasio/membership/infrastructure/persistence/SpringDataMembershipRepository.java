@@ -53,4 +53,6 @@ public interface SpringDataMembershipRepository extends JpaRepository<Membership
             @Param("programId") UUID programId,
             @Param("status") String status,
             Pageable pageable);
+
+    long countByTenantIdAndStatus(UUID tenantId, String status);
 }

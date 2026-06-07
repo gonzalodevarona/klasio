@@ -46,4 +46,15 @@ public interface SpringDataUserRepository extends JpaRepository<UserJpaEntity, U
     List<UserJpaEntity> findByTenantIdAndIdIn(
             @Param("tenantId") UUID tenantId,
             @Param("userIds") Set<UUID> userIds);
+
+    @Query("""
+            SELECT COUNT(u) FROM UserJpaEntity u
+             WHERE u.tenantId = :tenantId
+               AND :role MEMBER OF u.roles
+               AND u.status = :status
+            """)
+    long countByTenantIdAndRoleAndStatus(
+            @Param("tenantId") UUID tenantId,
+            @Param("role") Role role,
+            @Param("status") UserStatus status);
 }

@@ -19,4 +19,6 @@ public interface SpringDataProgramPlanRepository extends JpaRepository<ProgramPl
     List<ProgramPlanJpaEntity> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
 
     List<ProgramPlanJpaEntity> findByTenantIdAndStatusOrderByCreatedAtDesc(UUID tenantId, String status);
+
+    long countByTenantIdAndManagerIdIsNotNull(UUID tenantId);
 }
