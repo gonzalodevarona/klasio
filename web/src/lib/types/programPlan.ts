@@ -14,7 +14,7 @@ export interface ProgramPlanSummary {
   modality: ProgramModality;
   cost: number;
   hours: number | null;
-  managerId: string;
+  managerId: string | null;
   managerName?: string;
   status: PlanStatus;
   programId?: string;
@@ -36,7 +36,7 @@ export interface CreateProgramPlanRequest {
   modality: string;
   cost: number;
   hours?: number | null;
-  managerId: string;
+  managerId: string | null;
   scheduleEntries?: ScheduleEntry[];
 }
 
@@ -44,6 +44,6 @@ export interface UpdateProgramPlanRequest {
   name: string;
   cost: number;
   hours?: number | null;
-  managerId: string;
+  managerId: string | null;
   scheduleEntries?: ScheduleEntry[];
 }
