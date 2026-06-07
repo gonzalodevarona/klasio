@@ -2,12 +2,14 @@ package com.klasio.tenant.infrastructure.web;
 
 import com.klasio.tenant.application.dto.CreateTenantCommand;
 import com.klasio.tenant.application.dto.DeactivateTenantCommand;
+import com.klasio.tenant.application.dto.SetManagersEnabledCommand;
 import com.klasio.tenant.application.dto.TenantDetail;
 import com.klasio.tenant.application.dto.TenantSummary;
 import com.klasio.tenant.application.port.input.CreateTenantUseCase;
 import com.klasio.tenant.application.port.input.DeactivateTenantUseCase;
 import com.klasio.tenant.application.port.input.GetTenantDetailUseCase;
 import com.klasio.tenant.application.port.input.ListTenantsUseCase;
+import com.klasio.tenant.application.port.input.SetManagersEnabledUseCase;
 import com.klasio.tenant.domain.model.Tenant;
 import com.klasio.tenant.domain.port.LogoStorage;
 import org.springframework.data.domain.Page;
@@ -20,8 +22,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,19 +44,24 @@ public class TenantController {
     private final ListTenantsUseCase listTenantsUseCase;
     private final GetTenantDetailUseCase getTenantDetailUseCase;
     private final DeactivateTenantUseCase deactivateTenantUseCase;
+    private final SetManagersEnabledUseCase setManagersEnabledUseCase;
     private final LogoStorage logoStorage;
 
     public TenantController(CreateTenantUseCase createTenantUseCase,
                             ListTenantsUseCase listTenantsUseCase,
                             GetTenantDetailUseCase getTenantDetailUseCase,
                             DeactivateTenantUseCase deactivateTenantUseCase,
+                            SetManagersEnabledUseCase setManagersEnabledUseCase,
                             LogoStorage logoStorage) {
         this.createTenantUseCase = createTenantUseCase;
         this.listTenantsUseCase = listTenantsUseCase;
         this.getTenantDetailUseCase = getTenantDetailUseCase;
         this.deactivateTenantUseCase = deactivateTenantUseCase;
+        this.setManagersEnabledUseCase = setManagersEnabledUseCase;
         this.logoStorage = logoStorage;
     }
+
+    public record SetManagersEnabledRequest(boolean enabled) {}
 
     @GetMapping
     public ResponseEntity<Page<TenantSummary>> listTenants(
@@ -161,6 +170,18 @@ public class TenantController {
                 TenantResponseDto.TenantDetailResponse.fromDomainWithLogoUrl(tenant, logoUrl);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{slug}/managers-enabled")
+    public ResponseEntity<TenantResponseDto.TenantDetailResponse> setManagersEnabled(
+            @PathVariable String slug,
+            @RequestBody SetManagersEnabledRequest request) {
+        UUID userId = extractUserId();
+        Tenant tenant = setManagersEnabledUseCase.execute(
+                new SetManagersEnabledCommand(slug, request.enabled(), userId));
+        String logoUrl = tenant.getLogoKey() != null
+                ? logoStorage.generatePresignedUrl(tenant.getLogoKey()) : null;
+        return ResponseEntity.ok(TenantResponseDto.TenantDetailResponse.fromDomainWithLogoUrl(tenant, logoUrl));
     }
 
     @SuppressWarnings("unchecked")

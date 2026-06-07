@@ -59,6 +59,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(error));
     }
 
+    @ExceptionHandler(ManagersInUseException.class)
+    public ResponseEntity<Map<String, Object>> handleManagersInUse(ManagersInUseException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "error", "MANAGERS_IN_USE",
+                "message", ex.getMessage(),
+                "blockers", Map.of(
+                        "activeManagers", ex.getActiveManagers(),
+                        "plansWithManager", ex.getPlansWithManager(),
+                        "pendingActivationMemberships", ex.getPendingActivationMemberships()
+                )
+        ));
+    }
+
     @ExceptionHandler(ProgramNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleProgramNotFound(ProgramNotFoundException ex) {
         var error = new ErrorResponse.ErrorDetail("PROGRAM_NOT_FOUND", ex.getMessage());

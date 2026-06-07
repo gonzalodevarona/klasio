@@ -2,6 +2,7 @@ package com.klasio.tenant.infrastructure.web;
 
 import com.klasio.shared.infrastructure.config.JwtProperties;
 import com.klasio.shared.infrastructure.exception.GlobalExceptionHandler;
+import com.klasio.shared.infrastructure.exception.ManagersInUseException;
 import com.klasio.shared.infrastructure.exception.SlugAlreadyExistsException;
 import com.klasio.shared.infrastructure.exception.TenantAlreadyInactiveException;
 import com.klasio.shared.infrastructure.exception.TenantNotFoundException;
@@ -11,6 +12,7 @@ import com.klasio.tenant.application.port.input.CreateTenantUseCase;
 import com.klasio.tenant.application.port.input.DeactivateTenantUseCase;
 import com.klasio.tenant.application.port.input.GetTenantDetailUseCase;
 import com.klasio.tenant.application.port.input.ListTenantsUseCase;
+import com.klasio.tenant.application.port.input.SetManagersEnabledUseCase;
 import com.klasio.tenant.domain.model.ContactInfo;
 import com.klasio.tenant.domain.model.Tenant;
 import com.klasio.tenant.domain.model.TenantSlug;
@@ -53,6 +55,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -94,6 +97,9 @@ class TenantControllerIntegrationTest {
 
     @MockitoBean
     private DeactivateTenantUseCase deactivateTenantUseCase;
+
+    @MockitoBean
+    private SetManagersEnabledUseCase setManagersEnabledUseCase;
 
     @MockitoBean
     private LogoStorage logoStorage;
@@ -408,5 +414,60 @@ class TenantControllerIntegrationTest {
                         .with(authentication(superadminAuth())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("TENANT_NOT_FOUND"));
+    }
+
+    // --- Set Managers Enabled endpoint tests ---
+
+    @Test
+    @DisplayName("should return 200 with managersEnabled=false when superadmin disables managers and no blockers exist")
+    void setManagersEnabled_superadminDisables_returns200() throws Exception {
+        Tenant tenant = Tenant.create(
+                "Liga Bogota",
+                "Football",
+                "es",
+                "America/Bogota",
+                TenantSlug.fromName("Liga Bogota"),
+                CONTACT,
+                USER_ID,
+                null
+        );
+        tenant.clearDomainEvents();
+        tenant.disableManagers(USER_ID);
+        tenant.clearDomainEvents();
+
+        when(setManagersEnabledUseCase.execute(any())).thenReturn(tenant);
+
+        mockMvc.perform(patch("/api/v1/tenants/liga-bogota/managers-enabled")
+                        .with(authentication(superadminAuth()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enabled\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.managersEnabled").value(false));
+    }
+
+    @Test
+    @DisplayName("should return 409 with blocker counts when managers cannot be disabled")
+    void setManagersEnabled_blockersExist_returns409() throws Exception {
+        when(setManagersEnabledUseCase.execute(any()))
+                .thenThrow(new ManagersInUseException(2L, 3L, 1L));
+
+        mockMvc.perform(patch("/api/v1/tenants/liga-bogota/managers-enabled")
+                        .with(authentication(superadminAuth()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enabled\":false}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.blockers.activeManagers").exists())
+                .andExpect(jsonPath("$.blockers.plansWithManager").exists())
+                .andExpect(jsonPath("$.blockers.pendingActivationMemberships").exists());
+    }
+
+    @Test
+    @DisplayName("should return 403 when non-superadmin tries to toggle managers-enabled")
+    void setManagersEnabled_nonSuperadmin_returns403() throws Exception {
+        mockMvc.perform(patch("/api/v1/tenants/liga-bogota/managers-enabled")
+                        .with(authentication(adminAuth()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enabled\":false}"))
+                .andExpect(status().isForbidden());
     }
 }
