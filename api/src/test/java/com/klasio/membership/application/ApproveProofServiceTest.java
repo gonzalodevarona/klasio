@@ -12,6 +12,7 @@ import com.klasio.membership.domain.port.MembershipRepository;
 import com.klasio.membership.domain.port.PaymentProofRepository;
 import com.klasio.membership.infrastructure.persistence.DelegationReminderJpaAdapter;
 import com.klasio.program.domain.model.ProgramModality;
+import com.klasio.shared.application.port.ManagersEnabledPort;
 import com.klasio.shared.infrastructure.exception.MembershipNotFoundException;
 import com.klasio.shared.infrastructure.exception.PaymentProofNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,7 @@ class ApproveProofServiceTest {
     @Mock private MembershipRepository membershipRepository;
     @Mock private DelegationReminderJpaAdapter delegationReminderAdapter;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private ManagersEnabledPort managersEnabledPort;
 
     private ApproveProofService service;
 
@@ -51,7 +53,7 @@ class ApproveProofServiceTest {
     @BeforeEach
     void setUp() {
         service = new ApproveProofService(proofRepository, membershipRepository,
-                delegationReminderAdapter, eventPublisher);
+                delegationReminderAdapter, eventPublisher, managersEnabledPort);
     }
 
     private PaymentProof pendingProof() {
@@ -85,7 +87,7 @@ class ApproveProofServiceTest {
 
         assertThat(result.getStatus()).isEqualTo(ProofStatus.APPROVED);
         assertThat(membership.getStatus().name()).isEqualTo("ACTIVE");
-        verify(eventPublisher, atLeastOnce()).publishEvent(any());
+        verify(eventPublisher, atLeastOnce()).publishEvent(any(Object.class));
         verify(delegationReminderAdapter, never()).save(any());
     }
 
@@ -99,6 +101,7 @@ class ApproveProofServiceTest {
                 .thenReturn(Optional.of(proof));
         when(membershipRepository.findById(TENANT_ID, MEMBERSHIP_ID))
                 .thenReturn(Optional.of(membership));
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(true);
         when(proofRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         doNothing().when(membershipRepository).save(any());
         when(delegationReminderAdapter.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -132,5 +135,45 @@ class ApproveProofServiceTest {
 
         assertThatThrownBy(() -> service.execute(new ApproveProofCommand(TENANT_ID, PROOF_ID, ADMIN_ID, true)))
                 .isInstanceOf(MembershipNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("rejects delegation (activateDirectly=false) when managers are disabled for tenant")
+    void rejectsDelegationWhenManagersDisabled() {
+        PaymentProof proof = pendingProof();
+        Membership membership = pendingPaymentMembership();
+
+        when(proofRepository.findById(TENANT_ID, PaymentProofId.of(PROOF_ID)))
+                .thenReturn(Optional.of(proof));
+        when(membershipRepository.findById(TENANT_ID, MEMBERSHIP_ID))
+                .thenReturn(Optional.of(membership));
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.execute(
+                new ApproveProofCommand(TENANT_ID, PROOF_ID, ADMIN_ID, false)))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(membershipRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("allows direct activation (activateDirectly=true) even when managers are disabled")
+    void allowsDirectActivationWhenManagersDisabled() {
+        PaymentProof proof = pendingProof();
+        Membership membership = pendingPaymentMembership();
+
+        when(proofRepository.findById(TENANT_ID, PaymentProofId.of(PROOF_ID)))
+                .thenReturn(Optional.of(proof));
+        when(membershipRepository.findById(TENANT_ID, MEMBERSHIP_ID))
+                .thenReturn(Optional.of(membership));
+        when(proofRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        doNothing().when(membershipRepository).save(any());
+
+        // activateDirectly=true means the guard never consults managersEnabledPort
+        PaymentProof result = service.execute(
+                new ApproveProofCommand(TENANT_ID, PROOF_ID, ADMIN_ID, true));
+
+        assertThat(result.getStatus()).isEqualTo(ProofStatus.APPROVED);
+        assertThat(membership.getStatus().name()).isEqualTo("ACTIVE");
+        verify(membershipRepository).save(any());
     }
 }
