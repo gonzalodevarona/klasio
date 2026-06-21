@@ -90,6 +90,14 @@ public class TenantController {
         return ResponseEntity.ok(detail);
     }
 
+    public record TenantPublicInfo(String name, String logoUrl) {}
+
+    @GetMapping("/{slug}/public")
+    public ResponseEntity<TenantPublicInfo> getTenantPublicInfo(@PathVariable String slug) {
+        TenantDetail detail = getTenantDetailUseCase.execute(slug);
+        return ResponseEntity.ok(new TenantPublicInfo(detail.name(), detail.logoUrl()));
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<TenantResponseDto.TenantDetailResponse> createTenant(
             @RequestParam("name") String name,

@@ -1084,7 +1084,7 @@
   },
   "registerPage": {
     "title": "Create your account",
-    "subtitle": "Register for {tenantSlug}",
+    "subtitle": "Register for {tenantName}",
     "noTenantTitle": "No league found",
     "noTenantBody": "Please open your league's registration link to register."
   },

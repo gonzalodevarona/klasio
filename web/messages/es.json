@@ -1084,7 +1084,7 @@
   },
   "registerPage": {
     "title": "Crea tu cuenta",
-    "subtitle": "Regístrate en {tenantSlug}",
+    "subtitle": "Regístrate en {tenantName}",
     "noTenantTitle": "Liga no encontrada",
     "noTenantBody": "Por favor abre el enlace de registro de tu liga para registrarte."
   },
