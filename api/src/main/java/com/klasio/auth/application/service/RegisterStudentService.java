@@ -8,6 +8,7 @@ import com.klasio.shared.domain.model.IdentityDocumentType;
 import com.klasio.shared.infrastructure.exception.StudentEmailAlreadyExistsException;
 import com.klasio.shared.infrastructure.exception.StudentIdentityNumberAlreadyExistsException;
 import com.klasio.shared.infrastructure.exception.TenantNotFoundException;
+import com.klasio.shared.infrastructure.persistence.TenantContextInterceptor;
 import com.klasio.student.application.dto.CreateStudentCommand;
 import com.klasio.student.application.port.input.CreateStudentUseCase;
 import com.klasio.student.domain.model.BloodType;
@@ -59,10 +60,15 @@ public class RegisterStudentService {
                 SYSTEM_ACTOR
         );
 
+        // Public path has no JWT, so TenantContextInterceptor never sets the ThreadLocal.
+        // Set it explicitly here so applyTenantContext() in JpaStudentRepository satisfies RLS.
+        TenantContextInterceptor.setCurrentTenant(tenantId.toString());
         try {
             createStudentUseCase.execute(createCommand);
         } catch (StudentEmailAlreadyExistsException | StudentIdentityNumberAlreadyExistsException ex) {
             throw new SelfRegistrationConflictException();
+        } finally {
+            TenantContextInterceptor.clearCurrentTenant();
         }
     }
 
