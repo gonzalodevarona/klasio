@@ -1005,7 +1005,14 @@
       "deactivateConfirm": "Confirm Deactivation",
       "deactivating": "Deactivating...",
       "deactivateSuccess": "Tenant has been deactivated successfully.",
-      "deactivateError": "Failed to deactivate tenant. Please try again."
+      "deactivateError": "Failed to deactivate tenant. Please try again.",
+      "selfRegLabel": "Self-registration",
+      "selfRegStatusEnabled": "Enabled",
+      "selfRegStatusDisabled": "Disabled",
+      "selfRegEnabledSuccess": "Self-registration has been enabled.",
+      "selfRegDisabledSuccess": "Self-registration has been disabled.",
+      "selfRegError": "Failed to update self-registration setting.",
+      "copyLink": "Copy link"
     },
     "form": {
       "labelName": "Name",

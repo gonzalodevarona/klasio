@@ -1005,7 +1005,14 @@
       "deactivateConfirm": "Confirmar desactivación",
       "deactivating": "Desactivando...",
       "deactivateSuccess": "La liga ha sido desactivada exitosamente.",
-      "deactivateError": "Error al desactivar la liga. Por favor intenta de nuevo."
+      "deactivateError": "Error al desactivar la liga. Por favor intenta de nuevo.",
+      "selfRegLabel": "Auto-registro",
+      "selfRegStatusEnabled": "Habilitado",
+      "selfRegStatusDisabled": "Deshabilitado",
+      "selfRegEnabledSuccess": "El auto-registro ha sido habilitado.",
+      "selfRegDisabledSuccess": "El auto-registro ha sido deshabilitado.",
+      "selfRegError": "Error al actualizar la configuración de auto-registro.",
+      "copyLink": "Copiar enlace"
     },
     "form": {
       "labelName": "Nombre",
