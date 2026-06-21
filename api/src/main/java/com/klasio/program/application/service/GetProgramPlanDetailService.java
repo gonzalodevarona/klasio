@@ -29,7 +29,7 @@ public class GetProgramPlanDetailService implements GetProgramPlanDetailUseCase 
         ProgramPlan plan = planRepository.findById(tenantId, planId)
                 .orElseThrow(() -> new ProgramPlanNotFoundException("Plan not found"));
 
-        String managerName = resolveName(plan.getManagerId());
+        String managerName = plan.getManagerId() != null ? resolveName(plan.getManagerId()) : null;
         String createdByName = resolveName(plan.getCreatedBy());
         String updatedByName = plan.getUpdatedBy() != null ? resolveName(plan.getUpdatedBy()) : null;
 

@@ -29,6 +29,8 @@ import com.klasio.student.domain.event.StudentUpdated;
 import com.klasio.tenant.domain.event.TenantCreated;
 import com.klasio.tenant.domain.event.TenantDeactivated;
 import com.klasio.tenant.domain.event.TenantSelfRegistrationToggled;
+import com.klasio.tenant.domain.event.TenantManagersEnabled;
+import com.klasio.tenant.domain.event.TenantManagersDisabled;
 import com.klasio.membership.domain.event.MembershipCreated;
 import com.klasio.membership.domain.event.MembershipPaymentValidated;
 import com.klasio.membership.domain.event.MembershipActivated;
@@ -558,6 +560,40 @@ public class AuditEventListener {
                 details
         );
 
+        auditLogRepository.save(entry);
+    }
+
+    @EventListener
+    public void onTenantManagersEnabled(TenantManagersEnabled event) {
+        log.info("Recording audit log for managers enabled: tenantId={}", event.tenantId());
+        String details = toJson(Map.of(
+                "previousValue", String.valueOf(event.previousValue()),
+                "newValue", String.valueOf(event.newValue())));
+        AuditLogEntry entry = new AuditLogEntry(
+                UUID.randomUUID(),
+                "TENANT_MANAGERS_ENABLED",
+                event.actorId(),
+                "TENANT",
+                event.tenantId(),
+                event.occurredAt(),
+                details);
+        auditLogRepository.save(entry);
+    }
+
+    @EventListener
+    public void onTenantManagersDisabled(TenantManagersDisabled event) {
+        log.info("Recording audit log for managers disabled: tenantId={}", event.tenantId());
+        String details = toJson(Map.of(
+                "previousValue", String.valueOf(event.previousValue()),
+                "newValue", String.valueOf(event.newValue())));
+        AuditLogEntry entry = new AuditLogEntry(
+                UUID.randomUUID(),
+                "TENANT_MANAGERS_DISABLED",
+                event.actorId(),
+                "TENANT",
+                event.tenantId(),
+                event.occurredAt(),
+                details);
         auditLogRepository.save(entry);
     }
 

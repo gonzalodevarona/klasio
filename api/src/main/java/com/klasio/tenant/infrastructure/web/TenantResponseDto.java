@@ -50,7 +50,8 @@ public final class TenantResponseDto {
             String contactCountry,
             String createdBy,
             Instant deactivatedAt,
-            String deactivatedBy
+            String deactivatedBy,
+            boolean managersEnabled
     ) {
 
         public static TenantDetailResponse fromDomain(Tenant tenant) {
@@ -77,7 +78,8 @@ public final class TenantResponseDto {
                     tenant.getContactInfo().country(),
                     tenant.getCreatedBy().toString(),
                     tenant.getDeactivatedAt(),
-                    tenant.getDeactivatedBy() != null ? tenant.getDeactivatedBy().toString() : null
+                    tenant.getDeactivatedBy() != null ? tenant.getDeactivatedBy().toString() : null,
+                    tenant.isManagersEnabled()
             );
         }
     }

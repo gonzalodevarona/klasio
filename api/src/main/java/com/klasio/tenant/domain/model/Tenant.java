@@ -4,6 +4,8 @@ import com.klasio.shared.domain.DomainEvent;
 import com.klasio.tenant.domain.event.TenantCreated;
 import com.klasio.tenant.domain.event.TenantDeactivated;
 import com.klasio.tenant.domain.event.TenantSelfRegistrationToggled;
+import com.klasio.tenant.domain.event.TenantManagersDisabled;
+import com.klasio.tenant.domain.event.TenantManagersEnabled;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -29,13 +31,15 @@ public class Tenant {
     private Instant deactivatedAt;
     private UUID deactivatedBy;
     private boolean selfRegistrationEnabled;
+    private boolean managersEnabled;
 
     private final List<DomainEvent> domainEvents = new ArrayList<>();
 
     private Tenant(TenantId id, TenantSlug slug, String name, String discipline,
                    String language, String timezone, String logoKey, ContactInfo contactInfo,
                    TenantStatus status, Instant createdAt, UUID createdBy,
-                   Instant deactivatedAt, UUID deactivatedBy, boolean selfRegistrationEnabled) {
+                   Instant deactivatedAt, UUID deactivatedBy, boolean selfRegistrationEnabled,
+                   boolean managersEnabled) {
         this.id = id;
         this.slug = slug;
         this.name = name;
@@ -50,11 +54,13 @@ public class Tenant {
         this.deactivatedAt = deactivatedAt;
         this.deactivatedBy = deactivatedBy;
         this.selfRegistrationEnabled = selfRegistrationEnabled;
+        this.managersEnabled = managersEnabled;
     }
 
     public static Tenant create(String name, String discipline, String language,
                                 String timezone, TenantSlug slug, ContactInfo contactInfo,
-                                UUID createdBy, String logoKey, boolean selfRegistrationEnabled) {
+                                UUID createdBy, String logoKey, boolean selfRegistrationEnabled,
+                                boolean managersEnabled) {
         Objects.requireNonNull(contactInfo, "Contact info must not be null");
         validateNotBlank(name, "Name");
         validateNotBlank(discipline, "Discipline");
@@ -69,10 +75,31 @@ public class Tenant {
         TenantId id = TenantId.generate();
 
         Tenant tenant = new Tenant(id, slug, name, discipline, language, timezone, logoKey,
-                contactInfo, TenantStatus.ACTIVE, now, createdBy, null, null, selfRegistrationEnabled);
+                contactInfo, TenantStatus.ACTIVE, now, createdBy, null, null, selfRegistrationEnabled,
+                managersEnabled);
 
         tenant.domainEvents.add(new TenantCreated(id.value(), slug.value(), name, createdBy, now));
         return tenant;
+    }
+
+    /**
+     * Convenience overload for callers that do not pass managersEnabled (defaults to true).
+     */
+    public static Tenant create(String name, String discipline, String language,
+                                String timezone, TenantSlug slug, ContactInfo contactInfo,
+                                UUID createdBy, String logoKey, boolean selfRegistrationEnabled) {
+        return create(name, discipline, language, timezone, slug, contactInfo, createdBy, logoKey,
+                selfRegistrationEnabled, true);
+    }
+
+    /**
+     * Convenience overload for callers that pass neither flag (both default to true).
+     */
+    public static Tenant create(String name, String discipline, String language,
+                                String timezone, TenantSlug slug, ContactInfo contactInfo,
+                                UUID createdBy, String logoKey) {
+        return create(name, discipline, language, timezone, slug, contactInfo, createdBy, logoKey,
+                true, true);
     }
 
     public static Tenant reconstitute(TenantId id, TenantSlug slug, String name,
@@ -80,9 +107,23 @@ public class Tenant {
                                       String logoKey, ContactInfo contactInfo,
                                       TenantStatus status, Instant createdAt, UUID createdBy,
                                       Instant deactivatedAt, UUID deactivatedBy,
-                                      boolean selfRegistrationEnabled) {
+                                      boolean selfRegistrationEnabled, boolean managersEnabled) {
         return new Tenant(id, slug, name, discipline, language, timezone, logoKey, contactInfo,
-                status, createdAt, createdBy, deactivatedAt, deactivatedBy, selfRegistrationEnabled);
+                status, createdAt, createdBy, deactivatedAt, deactivatedBy, selfRegistrationEnabled,
+                managersEnabled);
+    }
+
+    /**
+     * Convenience overload for callers that only pass selfRegistrationEnabled (managersEnabled defaults to true).
+     */
+    public static Tenant reconstitute(TenantId id, TenantSlug slug, String name,
+                                      String discipline, String language, String timezone,
+                                      String logoKey, ContactInfo contactInfo,
+                                      TenantStatus status, Instant createdAt, UUID createdBy,
+                                      Instant deactivatedAt, UUID deactivatedBy,
+                                      boolean selfRegistrationEnabled) {
+        return reconstitute(id, slug, name, discipline, language, timezone, logoKey, contactInfo,
+                status, createdAt, createdBy, deactivatedAt, deactivatedBy, selfRegistrationEnabled, true);
     }
 
     public boolean isSelfRegistrationEnabled() { return selfRegistrationEnabled; }
@@ -104,6 +145,20 @@ public class Tenant {
         this.deactivatedBy = deactivatedBy;
         domainEvents.add(new TenantDeactivated(id.value(), deactivatedBy, now));
     }
+
+    public void enableManagers(UUID actorId) {
+        if (this.managersEnabled) return;
+        this.managersEnabled = true;
+        domainEvents.add(new TenantManagersEnabled(id.value(), actorId, false, true, Instant.now()));
+    }
+
+    public void disableManagers(UUID actorId) {
+        if (!this.managersEnabled) return;
+        this.managersEnabled = false;
+        domainEvents.add(new TenantManagersDisabled(id.value(), actorId, true, false, Instant.now()));
+    }
+
+    public boolean isManagersEnabled() { return managersEnabled; }
 
     public List<DomainEvent> getDomainEvents() { return Collections.unmodifiableList(domainEvents); }
     public void clearDomainEvents() { domainEvents.clear(); }

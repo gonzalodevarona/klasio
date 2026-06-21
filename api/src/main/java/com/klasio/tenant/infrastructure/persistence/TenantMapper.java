@@ -33,7 +33,8 @@ public class TenantMapper {
                 entity.getCreatedBy(),
                 entity.getDeactivatedAt(),
                 entity.getDeactivatedBy(),
-                entity.isSelfRegistrationEnabled()
+                entity.isSelfRegistrationEnabled(),
+                entity.isManagersEnabled()
         );
     }
 
@@ -59,6 +60,7 @@ public class TenantMapper {
         entity.setDeactivatedAt(tenant.getDeactivatedAt());
         entity.setDeactivatedBy(tenant.getDeactivatedBy());
         entity.setSelfRegistrationEnabled(tenant.isSelfRegistrationEnabled());
+        entity.setManagersEnabled(tenant.isManagersEnabled());
         return entity;
     }
 }

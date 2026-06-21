@@ -24,7 +24,8 @@ public record TenantDetail(
         String createdBy,
         Instant createdAt,
         Instant deactivatedAt,
-        String deactivatedBy
+        String deactivatedBy,
+        boolean managersEnabled
 ) {
 
     public static TenantDetail fromDomain(Tenant tenant, String logoUrl,
@@ -48,7 +49,8 @@ public record TenantDetail(
                 createdByName,
                 tenant.getCreatedAt(),
                 tenant.getDeactivatedAt(),
-                deactivatedByName
+                deactivatedByName,
+                tenant.isManagersEnabled()
         );
     }
 }

@@ -267,6 +267,8 @@ const testMessages = {
     formNameLabel: "Name",
     formNamePlaceholderHours: "e.g., 4 Hours",
     formNamePlaceholderSchedule: "e.g., Mon/Wed/Thu Evening",
+    formNamePlaceholderUnlimited: "e.g., Unlimited Access",
+    modalityUnlimited: "Unlimited",
     formModalityLabel: "Modality",
     formModalityCannotChange: "Modality cannot be changed after creation.",
     formCostLabel: "Cost (COP)",

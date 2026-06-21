@@ -8,7 +8,7 @@ export interface ProgramPlanSummary {
   modality: ProgramModality;
   cost: number;
   hours: number | null;
-  managerId: string;
+  managerId: string | null;
   status: ProgramStatus;
 }
 

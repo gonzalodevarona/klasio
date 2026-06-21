@@ -69,6 +69,10 @@ public class CreateTenantService implements CreateTenantUseCase {
                     command.selfRegistrationEnabled()
             );
 
+            if (!command.managersEnabled()) {
+                tenant.disableManagers(command.createdBy());
+            }
+
             List<DomainEvent> events = List.copyOf(tenant.getDomainEvents());
 
             tenantRepository.save(tenant);

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { TenantDetail as TenantDetailType } from "@/lib/types/tenant";
 import { api, ApiError } from "@/lib/api";
+import { setManagersEnabled } from "@/hooks/useTenants";
 import TenantStatusBadge from "./TenantStatusBadge";
 
 interface TenantDetailProps {
@@ -17,6 +18,7 @@ export default function TenantDetail({
   onDeactivated,
 }: TenantDetailProps) {
   const t = useTranslations("tenants.detail");
+  const tTenants = useTranslations("tenants");
   const tCommon = useTranslations("common");
   const [showConfirm, setShowConfirm] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
@@ -26,6 +28,11 @@ export default function TenantDetail({
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const [managersEnabled, setManagersEnabledState] = useState(
+    tenant.managersEnabled
+  );
+  const [managersToggling, setManagersToggling] = useState(false);
+  const [managersError, setManagersError] = useState<string | null>(null);
 
   async function handleToggleSelfReg() {
     setTogglingReg(true);
@@ -69,6 +76,47 @@ export default function TenantDetail({
       hour: "2-digit",
       minute: "2-digit",
     });
+  }
+
+  async function handleManagersToggle() {
+    const nextValue = !managersEnabled;
+    setManagersToggling(true);
+    setManagersError(null);
+
+    try {
+      await setManagersEnabled(tenant.slug, nextValue);
+      setManagersEnabledState(nextValue);
+    } catch (err: unknown) {
+      if (
+        err instanceof Error &&
+        "status" in err &&
+        (err as { status: number }).status === 409 &&
+        "blockers" in err
+      ) {
+        const blockers = (
+          err as {
+            blockers: {
+              activeManagers: number;
+              plansWithManager: number;
+              pending: number;
+            };
+          }
+        ).blockers;
+        setManagersError(
+          tTenants("disableManagersBlocked", {
+            activeManagers: blockers.activeManagers,
+            plansWithManager: blockers.plansWithManager,
+            pendingActivationMemberships: blockers.pending,
+          })
+        );
+      } else {
+        setManagersError(
+          err instanceof Error ? err.message : "Failed to update manager role setting."
+        );
+      }
+    } finally {
+      setManagersToggling(false);
+    }
   }
 
   return (
@@ -165,6 +213,42 @@ export default function TenantDetail({
               </>
             )}
           </dl>
+        </div>
+
+        <div className="px-6 py-5 border-t border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-700">{tTenants("managersEnabledLabel")}</p>
+              <p className="text-xs text-gray-500">
+                {tTenants("managersEnabledHelp")}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={managersEnabled}
+              aria-label="Enable manager role"
+              disabled={managersToggling}
+              onClick={handleManagersToggle}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                managersEnabled ? "bg-blue-600" : "bg-gray-200"
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                  managersEnabled ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
+          {managersError && (
+            <p
+              className="mt-2 text-sm text-red-600"
+              data-testid="managers-error"
+            >
+              {managersError}
+            </p>
+          )}
         </div>
 
         {tenant.status === "ACTIVE" && (

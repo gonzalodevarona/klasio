@@ -30,7 +30,8 @@ public class MeTenantController {
             String name,
             String discipline,
             String language,
-            @JsonInclude(JsonInclude.Include.NON_NULL) String logoUrl
+            @JsonInclude(JsonInclude.Include.NON_NULL) String logoUrl,
+            boolean managersEnabled
     ) {}
 
     private final TenantRepository tenantRepository;
@@ -57,7 +58,8 @@ public class MeTenantController {
                 tenant.getName(),
                 tenant.getDiscipline(),
                 tenant.getLanguage(),
-                logoUrl
+                logoUrl,
+                tenant.isManagersEnabled()
         ));
     }
 

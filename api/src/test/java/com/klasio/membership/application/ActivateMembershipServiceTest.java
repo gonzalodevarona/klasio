@@ -6,6 +6,7 @@ import com.klasio.membership.domain.event.MembershipActivated;
 import com.klasio.membership.domain.model.Membership;
 import com.klasio.membership.domain.model.MembershipStatus;
 import com.klasio.membership.domain.port.MembershipRepository;
+import com.klasio.shared.application.port.ManagersEnabledPort;
 import com.klasio.shared.infrastructure.exception.ManagerProgramMismatchException;
 import com.klasio.program.domain.model.ProgramModality;
 import com.klasio.shared.infrastructure.exception.MembershipNotFoundException;
@@ -32,6 +33,7 @@ class ActivateMembershipServiceTest {
 
     @Mock private MembershipRepository membershipRepository;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private ManagersEnabledPort managersEnabledPort;
 
     private ActivateMembershipService service;
 
@@ -42,7 +44,7 @@ class ActivateMembershipServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ActivateMembershipService(membershipRepository, eventPublisher);
+        service = new ActivateMembershipService(membershipRepository, eventPublisher, managersEnabledPort);
     }
 
     private Membership pendingManagerMembership() {
@@ -73,11 +75,12 @@ class ActivateMembershipServiceTest {
     }
 
     @Test
-    @DisplayName("manager activates when programId matches")
+    @DisplayName("manager activates when programId matches and managers are enabled")
     void execute_managerActivates_ownProgram_succeeds() {
         Membership m = pendingManagerMembership();
         UUID id = m.getId().value();
         when(membershipRepository.findById(TENANT_ID, id)).thenReturn(Optional.of(m));
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(true);
 
         service.execute(new ActivateMembershipCommand(TENANT_ID, id, MANAGER_ID, "MANAGER", PROGRAM_ID));
 
@@ -90,6 +93,7 @@ class ActivateMembershipServiceTest {
         Membership m = pendingManagerMembership();
         UUID id = m.getId().value();
         when(membershipRepository.findById(TENANT_ID, id)).thenReturn(Optional.of(m));
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(true);
 
         UUID wrongProgramId = UUID.randomUUID();
         assertThatThrownBy(() ->
@@ -97,6 +101,37 @@ class ActivateMembershipServiceTest {
                 .isInstanceOf(ManagerProgramMismatchException.class);
 
         verify(membershipRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("manager activation rejected when managers are disabled for the tenant")
+    void rejectsManagerActivationWhenManagersDisabled() {
+        Membership m = pendingManagerMembership();
+        UUID id = m.getId().value();
+        when(membershipRepository.findById(TENANT_ID, id)).thenReturn(Optional.of(m));
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(false);
+
+        assertThatThrownBy(() ->
+                service.execute(new ActivateMembershipCommand(TENANT_ID, id, MANAGER_ID, "MANAGER", PROGRAM_ID)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("manager role is disabled");
+
+        verify(membershipRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("admin activation is not affected when managers are disabled")
+    void adminActivationUnaffectedWhenManagersDisabled() {
+        Membership m = pendingManagerMembership();
+        UUID id = m.getId().value();
+        when(membershipRepository.findById(TENANT_ID, id)).thenReturn(Optional.of(m));
+
+        // managersEnabledPort must NOT be consulted for non-MANAGER actors
+        service.execute(new ActivateMembershipCommand(TENANT_ID, id, ADMIN_ID, "ADMIN", null));
+
+        assertThat(m.getStatus()).isEqualTo(MembershipStatus.ACTIVE);
+        verify(membershipRepository).save(m);
+        verifyNoInteractions(managersEnabledPort);
     }
 
     @Test

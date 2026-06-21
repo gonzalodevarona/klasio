@@ -71,7 +71,8 @@ class CreateTenantServiceTest {
                 null,
                 0,
                 true,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         Tenant result = service.execute(command);
@@ -116,7 +117,8 @@ class CreateTenantServiceTest {
                 null,
                 0,
                 true,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         assertThatThrownBy(() -> service.execute(command))
@@ -155,7 +157,8 @@ class CreateTenantServiceTest {
                 "image/png",
                 3,
                 true,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         assertThatThrownBy(() -> service.execute(command))
@@ -192,7 +195,8 @@ class CreateTenantServiceTest {
                 "image/png",
                 3,
                 true,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         assertThatThrownBy(() -> service.execute(command))
@@ -224,7 +228,8 @@ class CreateTenantServiceTest {
                 null,
                 0,
                 false,
-                UUID.randomUUID()
+                UUID.randomUUID(),
+                true
         );
 
         ArgumentCaptor<Tenant> captor = ArgumentCaptor.forClass(Tenant.class);

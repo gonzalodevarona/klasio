@@ -75,7 +75,6 @@ public class ProgramPlan {
         Objects.requireNonNull(programId, "Program id must not be null");
         Objects.requireNonNull(tenantId, "Tenant id must not be null");
         Objects.requireNonNull(modality, "Modality must not be null");
-        Objects.requireNonNull(managerId, "Manager id must not be null");
         Objects.requireNonNull(createdBy, "Created by must not be null");
         validateNotBlank(name, "Name");
         validatePositiveCost(cost);
@@ -131,7 +130,6 @@ public class ProgramPlan {
                        List<ScheduleEntry> scheduleEntries,
                        UUID managerId,
                        UUID updatedBy) {
-        Objects.requireNonNull(managerId, "Manager id must not be null");
         Objects.requireNonNull(updatedBy, "Updated by must not be null");
         validateNotBlank(name, "Name");
         validatePositiveCost(cost);

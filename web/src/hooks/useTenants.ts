@@ -71,3 +71,38 @@ export function useTenantDetail(slug: string) {
 
   return { tenant, loading, error, refetch: fetchTenant };
 }
+
+interface ManagersEnabledBlockers {
+  activeManagers: number;
+  plansWithManager: number;
+  pending: number;
+}
+
+interface ManagersEnabledError extends Error {
+  status: number;
+  blockers?: ManagersEnabledBlockers;
+}
+
+export async function setManagersEnabled(
+  slug: string,
+  enabled: boolean
+): Promise<unknown> {
+  const res = await fetch(`/api/tenants/${slug}/managers-enabled`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = Object.assign(
+      new Error(data?.message ?? "Request failed"),
+      {
+        status: res.status,
+        blockers: data?.blockers,
+      }
+    ) as ManagersEnabledError;
+    throw err;
+  }
+  return data;
+}

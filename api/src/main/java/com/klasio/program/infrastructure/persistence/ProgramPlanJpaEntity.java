@@ -45,7 +45,7 @@ public class ProgramPlanJpaEntity implements Persistable<UUID> {
     @Column(name = "hours")
     private Integer hours;
 
-    @Column(name = "manager_id", nullable = false)
+    @Column(name = "manager_id")
     private UUID managerId;
 
     @Column(name = "status", nullable = false, length = 10)

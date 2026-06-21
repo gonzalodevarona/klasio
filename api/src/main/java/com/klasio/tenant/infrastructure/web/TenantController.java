@@ -2,6 +2,7 @@ package com.klasio.tenant.infrastructure.web;
 
 import com.klasio.tenant.application.dto.CreateTenantCommand;
 import com.klasio.tenant.application.dto.DeactivateTenantCommand;
+import com.klasio.tenant.application.dto.SetManagersEnabledCommand;
 import com.klasio.tenant.application.dto.TenantDetail;
 import com.klasio.tenant.application.dto.TenantSummary;
 import com.klasio.tenant.application.dto.ToggleSelfRegistrationCommand;
@@ -10,6 +11,7 @@ import com.klasio.tenant.application.port.input.DeactivateTenantUseCase;
 import com.klasio.tenant.application.port.input.GetTenantDetailUseCase;
 import com.klasio.tenant.application.port.input.ListTenantsUseCase;
 import com.klasio.tenant.application.port.input.ToggleSelfRegistrationUseCase;
+import com.klasio.tenant.application.port.input.SetManagersEnabledUseCase;
 import com.klasio.tenant.domain.model.Tenant;
 import com.klasio.tenant.domain.port.LogoStorage;
 import jakarta.validation.Valid;
@@ -49,6 +51,7 @@ public class TenantController {
     private final ListTenantsUseCase listTenantsUseCase;
     private final GetTenantDetailUseCase getTenantDetailUseCase;
     private final DeactivateTenantUseCase deactivateTenantUseCase;
+    private final SetManagersEnabledUseCase setManagersEnabledUseCase;
     private final LogoStorage logoStorage;
     private final ToggleSelfRegistrationUseCase toggleSelfRegistrationUseCase;
 
@@ -56,15 +59,19 @@ public class TenantController {
                             ListTenantsUseCase listTenantsUseCase,
                             GetTenantDetailUseCase getTenantDetailUseCase,
                             DeactivateTenantUseCase deactivateTenantUseCase,
+                            SetManagersEnabledUseCase setManagersEnabledUseCase,
                             LogoStorage logoStorage,
                             ToggleSelfRegistrationUseCase toggleSelfRegistrationUseCase) {
         this.createTenantUseCase = createTenantUseCase;
         this.listTenantsUseCase = listTenantsUseCase;
         this.getTenantDetailUseCase = getTenantDetailUseCase;
         this.deactivateTenantUseCase = deactivateTenantUseCase;
+        this.setManagersEnabledUseCase = setManagersEnabledUseCase;
         this.logoStorage = logoStorage;
         this.toggleSelfRegistrationUseCase = toggleSelfRegistrationUseCase;
     }
+
+    public record SetManagersEnabledRequest(boolean enabled) {}
 
     @GetMapping
     public ResponseEntity<Page<TenantSummary>> listTenants(
@@ -113,7 +120,8 @@ public class TenantController {
             @RequestParam("contactCountry") String contactCountry,
             @RequestParam(value = "logo", required = false) MultipartFile logo,
             @RequestParam(value = "slug", required = false) String slug,
-            @RequestParam(value = "selfRegistrationEnabled", required = false) Boolean selfRegistrationEnabled) {
+            @RequestParam(value = "selfRegistrationEnabled", required = false) Boolean selfRegistrationEnabled,
+            @RequestParam(value = "managersEnabled", defaultValue = "true") boolean managersEnabled) {
 
         UUID userId = extractUserId();
 
@@ -147,7 +155,8 @@ public class TenantController {
                 logoContentType,
                 logoSize,
                 selfRegistrationEnabled == null ? true : selfRegistrationEnabled,
-                userId
+                userId,
+                managersEnabled
         );
 
         Tenant tenant = createTenantUseCase.execute(command);
@@ -192,6 +201,18 @@ public class TenantController {
         UUID actorId = extractActorId(authentication);
         toggleSelfRegistrationUseCase.execute(new ToggleSelfRegistrationCommand(tenantId, request.enabled(), actorId));
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{slug}/managers-enabled")
+    public ResponseEntity<TenantResponseDto.TenantDetailResponse> setManagersEnabled(
+            @PathVariable String slug,
+            @RequestBody SetManagersEnabledRequest request) {
+        UUID userId = extractUserId();
+        Tenant tenant = setManagersEnabledUseCase.execute(
+                new SetManagersEnabledCommand(slug, request.enabled(), userId));
+        String logoUrl = tenant.getLogoKey() != null
+                ? logoStorage.generatePresignedUrl(tenant.getLogoKey()) : null;
+        return ResponseEntity.ok(TenantResponseDto.TenantDetailResponse.fromDomainWithLogoUrl(tenant, logoUrl));
     }
 
     @SuppressWarnings("unchecked")

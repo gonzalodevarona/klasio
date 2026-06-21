@@ -955,7 +955,8 @@
     "delegatedColDelegated": "Delegated",
     "delegatedActivateBtn": "Activate",
     "delegatedEmpty": "No memberships awaiting your activation.",
-    "delegatedLoading": "Loading delegated memberships…"
+    "delegatedLoading": "Loading delegated memberships…",
+    "delegationUnavailable": "Manager delegation is unavailable: the manager role is disabled for this tenant."
   },
   "notifications": {
     "bellAriaLabel": "Notifications",
@@ -988,6 +989,9 @@
     "colDiscipline": "Discipline",
     "colStatus": "Status",
     "colCreatedAt": "Created At",
+    "managersEnabledLabel": "Enable manager role",
+    "managersEnabledHelp": "When disabled, managers cannot be created or assigned. Plans won't require a manager and payment activation is always direct.",
+    "disableManagersBlocked": "Can't disable managers: {activeManagers} manager(s), {plansWithManager} plan(s), {pendingActivationMemberships} membership(s) awaiting activation. Reassign these to the admin first.",
     "detail": {
       "labelDiscipline": "Discipline",
       "labelLanguage": "Language",
@@ -1361,6 +1365,9 @@
     "modality": {
       "unlimited": "Unlimited"
     }
+  },
+  "plans": {
+    "managerOptional": "Manager (optional)"
   },
   "csv": {
     "hours": {

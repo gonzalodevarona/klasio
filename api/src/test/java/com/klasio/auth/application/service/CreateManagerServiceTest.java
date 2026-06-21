@@ -9,10 +9,12 @@ import com.klasio.auth.application.port.UserRepository;
 import com.klasio.auth.domain.event.AccountSetupInitiated;
 import com.klasio.auth.domain.exception.EmailAlreadyRegisteredException;
 import com.klasio.auth.domain.exception.IdentityNumberAlreadyRegisteredException;
+import com.klasio.auth.domain.exception.RoleElevationForbiddenException;
 import com.klasio.auth.domain.model.AccountSetupToken;
 import com.klasio.auth.domain.model.User;
 import com.klasio.auth.domain.model.UserStatus;
 import com.klasio.professor.domain.port.ProfessorRepository;
+import com.klasio.shared.application.port.ManagersEnabledPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,7 @@ class CreateManagerServiceTest {
     @Mock private AccountSetupTokenRepository accountSetupTokenRepository;
     @Mock private TokenGenerator tokenGenerator;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private ManagersEnabledPort managersEnabledPort;
 
     private CreateManagerService service;
 
@@ -54,7 +57,7 @@ class CreateManagerServiceTest {
     void setUp() {
         service = new CreateManagerService(
                 userRepository, tenantNamePort, professorRepository,
-                accountSetupTokenRepository, tokenGenerator, eventPublisher);
+                accountSetupTokenRepository, tokenGenerator, eventPublisher, managersEnabledPort);
     }
 
     private CreateAdminCommand buildCommand() {
@@ -69,6 +72,7 @@ class CreateManagerServiceTest {
         String rawToken = "raw-mgr-token";
         String hashedToken = "hashed-mgr-token";
 
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(true);
         when(userRepository.existsByEmailAndTenantId("ana.gomez@example.com", TENANT_ID)).thenReturn(false);
         when(userRepository.existsByIdentityNumberAndTenantId(TENANT_ID, "55551234")).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -110,6 +114,7 @@ class CreateManagerServiceTest {
     @Test
     @DisplayName("throws EmailAlreadyRegisteredException when email is already taken in tenant")
     void execute_duplicateEmail_throwsEmailAlreadyRegisteredException() {
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(true);
         when(userRepository.existsByEmailAndTenantId("ana.gomez@example.com", TENANT_ID)).thenReturn(true);
 
         assertThatThrownBy(() -> service.execute(buildCommand()))
@@ -123,11 +128,25 @@ class CreateManagerServiceTest {
     @Test
     @DisplayName("throws IdentityNumberAlreadyRegisteredException when identity number is taken in tenant")
     void execute_duplicateIdentityNumber_throwsIdentityNumberAlreadyRegisteredException() {
+        when(managersEnabledPort.isManagersEnabled(TENANT_ID)).thenReturn(true);
         when(userRepository.existsByEmailAndTenantId("ana.gomez@example.com", TENANT_ID)).thenReturn(false);
         when(userRepository.existsByIdentityNumberAndTenantId(TENANT_ID, "55551234")).thenReturn(true);
 
         assertThatThrownBy(() -> service.execute(buildCommand()))
                 .isInstanceOf(IdentityNumberAlreadyRegisteredException.class);
+
+        verify(userRepository, never()).save(any());
+        verify(accountSetupTokenRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    @DisplayName("throws RoleElevationForbiddenException when managers are disabled for the tenant")
+    void rejectsCreatingManagerWhenManagersDisabled() {
+        when(managersEnabledPort.isManagersEnabled(any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.execute(buildCommand()))
+                .isInstanceOf(RoleElevationForbiddenException.class);
 
         verify(userRepository, never()).save(any());
         verify(accountSetupTokenRepository, never()).save(any());

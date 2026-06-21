@@ -8,6 +8,7 @@ import com.klasio.auth.domain.model.Role;
 import com.klasio.auth.domain.model.User;
 import com.klasio.professor.domain.model.Professor;
 import com.klasio.professor.domain.port.ProfessorRepository;
+import com.klasio.shared.application.port.ManagersEnabledPort;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +21,16 @@ public class AssignRoleService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final ProfessorRepository professorRepository;
+    private final ManagersEnabledPort managersEnabledPort;
 
     public AssignRoleService(UserRepository userRepository,
                              ApplicationEventPublisher eventPublisher,
-                             ProfessorRepository professorRepository) {
+                             ProfessorRepository professorRepository,
+                             ManagersEnabledPort managersEnabledPort) {
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
         this.professorRepository = professorRepository;
+        this.managersEnabledPort = managersEnabledPort;
     }
 
     @Transactional
@@ -54,6 +58,13 @@ public class AssignRoleService {
                 throw new RoleElevationForbiddenException(
                         "Cannot assign roles to users in a different tenant");
             }
+        }
+
+        // Managers-disabled guard: block MANAGER assignment when feature is disabled for the tenant
+        if (command.newRole() == Role.MANAGER
+                && !managersEnabledPort.isManagersEnabled(targetUser.getTenantId())) {
+            throw new RoleElevationForbiddenException(
+                    "Manager role is disabled for this tenant");
         }
 
         Role previousRole = targetUser.primaryRole();

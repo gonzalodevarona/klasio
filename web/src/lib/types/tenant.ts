@@ -24,6 +24,7 @@ export interface TenantDetail extends TenantSummary {
   deactivatedAt: string | null;
   deactivatedBy: string | null;
   selfRegistrationEnabled: boolean;
+  managersEnabled: boolean;
 }
 
 export interface TenantListResponse {

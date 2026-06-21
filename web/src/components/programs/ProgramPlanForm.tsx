@@ -12,6 +12,7 @@ import {
   ScheduleEntry,
 } from "@/lib/types/programPlan";
 import { useManagers } from "@/hooks/useManagers";
+import { useManagersEnabled } from "@/hooks/useManagersEnabled";
 
 const DAYS_OF_WEEK = [
   "MONDAY",
@@ -61,8 +62,9 @@ export default function ProgramPlanForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const managersEnabled = useManagersEnabled();
   const { managers, loading: loadingManagers } = useManagers(
-    tenantId ? { tenantId, status: "ACTIVE", size: 100 } : undefined
+    managersEnabled && tenantId ? { tenantId, status: "ACTIVE", size: 100 } : undefined
   );
 
   function addScheduleEntry() {
@@ -115,19 +117,21 @@ export default function ProgramPlanForm({
       return;
     }
 
-    if (!managerId.trim()) {
+    if (managersEnabled && !managerId.trim()) {
       setError(t("formPlanManagerError"));
       setSubmitting(false);
       return;
     }
 
     try {
+      const resolvedManagerId = managersEnabled && managerId.trim() ? managerId.trim() : null;
+
       if (isEdit) {
         const body: UpdateProgramPlanRequest = {
           name: name.trim(),
           cost: costNum,
           hours: modality === "HOURS_BASED" ? parseInt(hours, 10) : null,
-          managerId: managerId.trim(),
+          managerId: resolvedManagerId,
           scheduleEntries:
             modality === "CLASSES_PER_WEEK" ? scheduleEntries : undefined,
         };
@@ -138,7 +142,7 @@ export default function ProgramPlanForm({
           modality,
           cost: costNum,
           hours: modality === "HOURS_BASED" ? parseInt(hours, 10) : null,
-          managerId: managerId.trim(),
+          managerId: resolvedManagerId,
           scheduleEntries:
             modality === "CLASSES_PER_WEEK" ? scheduleEntries : undefined,
         };
@@ -254,37 +258,39 @@ export default function ProgramPlanForm({
         />
       </div>
 
-      {/* Manager */}
-      <div>
-        <label
-          htmlFor="managerId"
-          className="block text-sm font-medium text-gray-700"
-        >
-          {t("formManagerLabel")}
-        </label>
-        <select
-          id="managerId"
-          value={managerId}
-          onChange={(e) => setManagerId(e.target.value)}
-          required
-          disabled={loadingManagers}
-          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100"
-        >
-          <option value="">
-            {loadingManagers ? t("formManagerLoading") : t("formManagerPlaceholder")}
-          </option>
-          {managers.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.firstName} {m.lastName} - {m.identityDocumentType} {m.identityNumber}
+      {/* Manager — hidden when the manager role is disabled for this tenant */}
+      {managersEnabled && (
+        <div>
+          <label
+            htmlFor="managerId"
+            className="block text-sm font-medium text-gray-700"
+          >
+            {t("formManagerLabel")}
+          </label>
+          <select
+            id="managerId"
+            value={managerId}
+            onChange={(e) => setManagerId(e.target.value)}
+            required
+            disabled={loadingManagers}
+            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100"
+          >
+            <option value="">
+              {loadingManagers ? t("formManagerLoading") : t("formManagerPlaceholder")}
             </option>
-          ))}
-        </select>
-        {!loadingManagers && managers.length === 0 && (
-          <p className="mt-1 text-xs text-amber-600">
-            {t("formManagerNone")}
-          </p>
-        )}
-      </div>
+            {managers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.firstName} {m.lastName} - {m.identityDocumentType} {m.identityNumber}
+              </option>
+            ))}
+          </select>
+          {!loadingManagers && managers.length === 0 && (
+            <p className="mt-1 text-xs text-amber-600">
+              {t("formManagerNone")}
+            </p>
+          )}
+        </div>
+      )}
 
       {modality === "HOURS_BASED" && (
         <div>

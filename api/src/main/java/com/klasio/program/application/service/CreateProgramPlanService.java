@@ -6,6 +6,7 @@ import com.klasio.program.domain.model.ProgramModality;
 import com.klasio.program.domain.model.ProgramPlan;
 import com.klasio.program.domain.port.ProgramPlanRepository;
 import com.klasio.program.domain.port.ProgramRepository;
+import com.klasio.shared.application.port.ManagersEnabledPort;
 import com.klasio.shared.domain.DomainEvent;
 import com.klasio.shared.infrastructure.exception.ProgramNotFoundException;
 import com.klasio.shared.infrastructure.exception.ProgramPlanNameAlreadyExistsException;
@@ -22,13 +23,16 @@ public class CreateProgramPlanService implements CreateProgramPlanUseCase {
     private final ProgramRepository programRepository;
     private final ProgramPlanRepository planRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final ManagersEnabledPort managersEnabledPort;
 
     public CreateProgramPlanService(ProgramRepository programRepository,
                                     ProgramPlanRepository planRepository,
-                                    ApplicationEventPublisher eventPublisher) {
+                                    ApplicationEventPublisher eventPublisher,
+                                    ManagersEnabledPort managersEnabledPort) {
         this.programRepository = programRepository;
         this.planRepository = planRepository;
         this.eventPublisher = eventPublisher;
+        this.managersEnabledPort = managersEnabledPort;
     }
 
     @Override
@@ -40,6 +44,11 @@ public class CreateProgramPlanService implements CreateProgramPlanUseCase {
         if (planRepository.existsByNameInProgram(command.programId(), command.name())) {
             throw new ProgramPlanNameAlreadyExistsException(
                     "A plan with name '%s' already exists in this program".formatted(command.name()));
+        }
+
+        boolean managersEnabled = managersEnabledPort.isManagersEnabled(command.tenantId());
+        if (managersEnabled && command.managerId() == null) {
+            throw new IllegalArgumentException("Manager id is required when the manager role is enabled");
         }
 
         ProgramModality modality = ProgramModality.valueOf(command.modality());

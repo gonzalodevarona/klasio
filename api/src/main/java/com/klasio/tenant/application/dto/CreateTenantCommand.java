@@ -20,6 +20,7 @@ public record CreateTenantCommand(
         String logoContentType,
         long logoSize,
         boolean selfRegistrationEnabled,
-        UUID createdBy
+        UUID createdBy,
+        boolean managersEnabled
 ) {
 }

@@ -9,11 +9,13 @@ import com.klasio.auth.application.port.UserRepository;
 import com.klasio.auth.domain.event.AccountSetupInitiated;
 import com.klasio.auth.domain.exception.EmailAlreadyRegisteredException;
 import com.klasio.auth.domain.exception.IdentityNumberAlreadyRegisteredException;
+import com.klasio.auth.domain.exception.RoleElevationForbiddenException;
 import com.klasio.auth.domain.model.AccountSetupToken;
 import com.klasio.auth.domain.model.Role;
 import com.klasio.auth.domain.model.User;
 import com.klasio.professor.domain.model.Professor;
 import com.klasio.professor.domain.port.ProfessorRepository;
+import com.klasio.shared.application.port.ManagersEnabledPort;
 import com.klasio.shared.domain.model.IdentityDocumentType;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -35,22 +37,30 @@ public class CreateManagerService {
     private final AccountSetupTokenRepository accountSetupTokenRepository;
     private final TokenGenerator tokenGenerator;
     private final ApplicationEventPublisher eventPublisher;
+    private final ManagersEnabledPort managersEnabledPort;
 
     public CreateManagerService(UserRepository userRepository,
                                 TenantNamePort tenantNamePort,
                                 ProfessorRepository professorRepository,
                                 AccountSetupTokenRepository accountSetupTokenRepository,
                                 TokenGenerator tokenGenerator,
-                                ApplicationEventPublisher eventPublisher) {
+                                ApplicationEventPublisher eventPublisher,
+                                ManagersEnabledPort managersEnabledPort) {
         this.userRepository = userRepository;
         this.tenantNamePort = tenantNamePort;
         this.professorRepository = professorRepository;
         this.accountSetupTokenRepository = accountSetupTokenRepository;
         this.tokenGenerator = tokenGenerator;
         this.eventPublisher = eventPublisher;
+        this.managersEnabledPort = managersEnabledPort;
     }
 
     public AdminSummary execute(CreateAdminCommand command) {
+        if (!managersEnabledPort.isManagersEnabled(command.tenantId())) {
+            throw new RoleElevationForbiddenException(
+                    "Manager role is disabled for this tenant");
+        }
+
         if (userRepository.existsByEmailAndTenantId(command.email(), command.tenantId())) {
             throw new EmailAlreadyRegisteredException();
         }

@@ -47,6 +47,7 @@ function validateEmail(email: string): boolean {
 
 export default function TenantForm({ tenant }: TenantFormProps = {}) {
   const t = useTranslations("tenants.form");
+  const tTenants = useTranslations("tenants");
   const router = useRouter();
 
   const isEditMode = Boolean(tenant);
@@ -65,6 +66,9 @@ export default function TenantForm({ tenant }: TenantFormProps = {}) {
   const [logo, setLogo] = useState<File | null>(null);
   const [selfRegistrationEnabled, setSelfRegistrationEnabled] = useState(
     tenant?.selfRegistrationEnabled ?? true
+  );
+  const [managersEnabled, setManagersEnabled] = useState(
+    tenant?.managersEnabled ?? true
   );
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -134,6 +138,7 @@ export default function TenantForm({ tenant }: TenantFormProps = {}) {
       formData.append("contactCountry", selectedCountry!.name);
       formData.append("logo", logo!);
       formData.append("selfRegistrationEnabled", String(selfRegistrationEnabled));
+      formData.append("managersEnabled", managersEnabled.toString());
 
       const created = await api.postForm<TenantDetail>("/tenants", formData);
       router.push(`/tenants/${created.slug}`);
@@ -402,6 +407,26 @@ export default function TenantForm({ tenant }: TenantFormProps = {}) {
           </div>
         </div>
       )}
+
+      <div className="flex items-start gap-3">
+        <div className="flex items-center h-5 pt-0.5">
+          <input
+            id="managersEnabled"
+            type="checkbox"
+            checked={managersEnabled}
+            onChange={(e) => setManagersEnabled(e.target.checked)}
+            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label htmlFor="managersEnabled" className="text-sm font-medium text-gray-700">
+            {tTenants("managersEnabledLabel")}
+          </label>
+          <p className="text-xs text-gray-500">
+            {tTenants("managersEnabledHelp")}
+          </p>
+        </div>
+      </div>
 
       <div className="pt-2">
         <button

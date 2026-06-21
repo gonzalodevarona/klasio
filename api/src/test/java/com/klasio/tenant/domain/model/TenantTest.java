@@ -3,6 +3,8 @@ package com.klasio.tenant.domain.model;
 import com.klasio.shared.domain.DomainEvent;
 import com.klasio.tenant.domain.event.TenantCreated;
 import com.klasio.tenant.domain.event.TenantDeactivated;
+import com.klasio.tenant.domain.event.TenantManagersDisabled;
+import com.klasio.tenant.domain.event.TenantManagersEnabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TenantTest {
@@ -214,6 +217,67 @@ class TenantTest {
             Tenant tenant = Tenant.create(NAME, DISCIPLINE, LANGUAGE, TIMEZONE, SLUG, CONTACT, CREATED_BY, LOGO_KEY, true);
             tenant.clearDomainEvents();
             assertTrue(tenant.getDomainEvents().isEmpty());
+        }
+    }
+
+    @Nested
+    @DisplayName("managersEnabled transitions")
+    class ManagersEnabledTransitions {
+
+        private Tenant newTenant() {
+            return Tenant.create(NAME, DISCIPLINE, LANGUAGE, TIMEZONE, SLUG, CONTACT, CREATED_BY, LOGO_KEY);
+        }
+
+        @Test
+        @DisplayName("create defaults managersEnabled to true")
+        void createDefaultsManagersEnabledToTrue() {
+            Tenant tenant = newTenant();
+            assertThat(tenant.isManagersEnabled()).isTrue();
+        }
+
+        @Test
+        @DisplayName("disableManagers flips flag and emits TenantManagersDisabled event")
+        void disableManagersFlipsFlagAndEmitsEvent() {
+            Tenant tenant = newTenant();
+            tenant.clearDomainEvents();
+            UUID actor = UUID.randomUUID();
+
+            tenant.disableManagers(actor);
+
+            assertThat(tenant.isManagersEnabled()).isFalse();
+            assertThat(tenant.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOf(TenantManagersDisabled.class);
+            TenantManagersDisabled e = (TenantManagersDisabled) tenant.getDomainEvents().get(0);
+            assertThat(e.previousValue()).isTrue();
+            assertThat(e.newValue()).isFalse();
+            assertThat(e.actorId()).isEqualTo(actor);
+        }
+
+        @Test
+        @DisplayName("enableManagers flips flag and emits TenantManagersEnabled event")
+        void enableManagersFlipsFlagAndEmitsEvent() {
+            Tenant tenant = newTenant();
+            tenant.disableManagers(UUID.randomUUID());
+            tenant.clearDomainEvents();
+            UUID actor = UUID.randomUUID();
+
+            tenant.enableManagers(actor);
+
+            assertThat(tenant.isManagersEnabled()).isTrue();
+            assertThat(tenant.getDomainEvents())
+                    .singleElement()
+                    .isInstanceOf(TenantManagersEnabled.class);
+        }
+
+        @Test
+        @DisplayName("toggling to same value is a no-op")
+        void togglingToSameValueIsNoOp() {
+            Tenant tenant = newTenant(); // already enabled
+            tenant.clearDomainEvents();
+            tenant.enableManagers(UUID.randomUUID());
+            assertThat(tenant.getDomainEvents()).isEmpty();
+            assertThat(tenant.isManagersEnabled()).isTrue();
         }
     }
 }
