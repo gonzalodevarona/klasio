@@ -20,10 +20,27 @@ export default function TenantDetail({
   const tCommon = useTranslations("common");
   const [showConfirm, setShowConfirm] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
+  const [selfReg, setSelfReg] = useState(tenant.selfRegistrationEnabled);
+  const [togglingReg, setTogglingReg] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
+
+  async function handleToggleSelfReg() {
+    setTogglingReg(true);
+    setFeedback(null);
+    const next = !selfReg;
+    try {
+      await api.patch(`/tenants/${tenant.id}/self-registration`, { enabled: next });
+      setSelfReg(next);
+      setFeedback({ type: "success", message: next ? t("selfRegEnabledSuccess") : t("selfRegDisabledSuccess") });
+    } catch (err) {
+      setFeedback({ type: "error", message: err instanceof ApiError ? err.message : t("selfRegError") });
+    } finally {
+      setTogglingReg(false);
+    }
+  }
 
   async function handleDeactivate() {
     setDeactivating(true);
@@ -149,6 +166,45 @@ export default function TenantDetail({
             )}
           </dl>
         </div>
+
+        {tenant.status === "ACTIVE" && (
+          <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 space-y-4">
+            {/* Self-registration toggle */}
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-700">{t("selfRegLabel")}</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {selfReg ? t("selfRegStatusEnabled") : t("selfRegStatusDisabled")}
+                  {" · "}
+                  <span className="font-mono text-gray-400">
+                    {tenant.slug}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost"}/register
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard.writeText(
+                      `https://${tenant.slug}.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost"}/register`
+                    )}
+                    className="ml-2 text-blue-500 hover:underline text-xs"
+                  >
+                    {t("copyLink")}
+                  </button>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleSelfReg}
+                disabled={togglingReg}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  selfReg ? "bg-blue-600" : "bg-gray-300"
+                }`}
+                role="switch"
+                aria-checked={selfReg}
+              >
+                <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${selfReg ? "translate-x-6" : "translate-x-1"}`} />
+              </button>
+            </div>
+          </div>
+        )}
 
         {tenant.status === "ACTIVE" && (
           <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">

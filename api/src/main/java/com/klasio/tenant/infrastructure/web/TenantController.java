@@ -4,12 +4,16 @@ import com.klasio.tenant.application.dto.CreateTenantCommand;
 import com.klasio.tenant.application.dto.DeactivateTenantCommand;
 import com.klasio.tenant.application.dto.TenantDetail;
 import com.klasio.tenant.application.dto.TenantSummary;
+import com.klasio.tenant.application.dto.ToggleSelfRegistrationCommand;
 import com.klasio.tenant.application.port.input.CreateTenantUseCase;
 import com.klasio.tenant.application.port.input.DeactivateTenantUseCase;
 import com.klasio.tenant.application.port.input.GetTenantDetailUseCase;
 import com.klasio.tenant.application.port.input.ListTenantsUseCase;
+import com.klasio.tenant.application.port.input.ToggleSelfRegistrationUseCase;
 import com.klasio.tenant.domain.model.Tenant;
 import com.klasio.tenant.domain.port.LogoStorage;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -17,11 +21,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,22 +43,27 @@ import java.util.UUID;
 @RequestMapping("/api/v1/tenants")
 public class TenantController {
 
+    public record SelfRegistrationToggleRequest(@NotNull Boolean enabled) {}
+
     private final CreateTenantUseCase createTenantUseCase;
     private final ListTenantsUseCase listTenantsUseCase;
     private final GetTenantDetailUseCase getTenantDetailUseCase;
     private final DeactivateTenantUseCase deactivateTenantUseCase;
     private final LogoStorage logoStorage;
+    private final ToggleSelfRegistrationUseCase toggleSelfRegistrationUseCase;
 
     public TenantController(CreateTenantUseCase createTenantUseCase,
                             ListTenantsUseCase listTenantsUseCase,
                             GetTenantDetailUseCase getTenantDetailUseCase,
                             DeactivateTenantUseCase deactivateTenantUseCase,
-                            LogoStorage logoStorage) {
+                            LogoStorage logoStorage,
+                            ToggleSelfRegistrationUseCase toggleSelfRegistrationUseCase) {
         this.createTenantUseCase = createTenantUseCase;
         this.listTenantsUseCase = listTenantsUseCase;
         this.getTenantDetailUseCase = getTenantDetailUseCase;
         this.deactivateTenantUseCase = deactivateTenantUseCase;
         this.logoStorage = logoStorage;
+        this.toggleSelfRegistrationUseCase = toggleSelfRegistrationUseCase;
     }
 
     @GetMapping
@@ -78,6 +90,14 @@ public class TenantController {
         return ResponseEntity.ok(detail);
     }
 
+    public record TenantPublicInfo(String name, String logoUrl) {}
+
+    @GetMapping("/{slug}/public")
+    public ResponseEntity<TenantPublicInfo> getTenantPublicInfo(@PathVariable String slug) {
+        TenantDetail detail = getTenantDetailUseCase.execute(slug);
+        return ResponseEntity.ok(new TenantPublicInfo(detail.name(), detail.logoUrl()));
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<TenantResponseDto.TenantDetailResponse> createTenant(
             @RequestParam("name") String name,
@@ -92,7 +112,8 @@ public class TenantController {
             @RequestParam("contactState") String contactState,
             @RequestParam("contactCountry") String contactCountry,
             @RequestParam(value = "logo", required = false) MultipartFile logo,
-            @RequestParam(value = "slug", required = false) String slug) {
+            @RequestParam(value = "slug", required = false) String slug,
+            @RequestParam(value = "selfRegistrationEnabled", required = false) Boolean selfRegistrationEnabled) {
 
         UUID userId = extractUserId();
 
@@ -125,6 +146,7 @@ public class TenantController {
                 logoStream,
                 logoContentType,
                 logoSize,
+                selfRegistrationEnabled == null ? true : selfRegistrationEnabled,
                 userId
         );
 
@@ -161,10 +183,33 @@ public class TenantController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    @PatchMapping("/{tenantId}/self-registration")
+    public ResponseEntity<Void> toggleSelfRegistration(
+            @PathVariable UUID tenantId,
+            @Valid @RequestBody SelfRegistrationToggleRequest request,
+            Authentication authentication) {
+        UUID actorId = extractActorId(authentication);
+        toggleSelfRegistrationUseCase.execute(new ToggleSelfRegistrationCommand(tenantId, request.enabled(), actorId));
+        return ResponseEntity.noContent().build();
+    }
+
     @SuppressWarnings("unchecked")
     private UUID extractUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Map<String, Object> details = (Map<String, Object>) authentication.getDetails();
         return UUID.fromString((String) details.get("userId"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private UUID extractActorId(Authentication authentication) {
+        if (authentication != null && authentication.getDetails() instanceof Map) {
+            Map<String, Object> details = (Map<String, Object>) authentication.getDetails();
+            Object userId = details.get("userId");
+            if (userId instanceof String s) {
+                return UUID.fromString(s);
+            }
+        }
+        return UUID.fromString("00000000-0000-0000-0000-000000000000");
     }
 }

@@ -63,7 +63,8 @@ public class SecurityConfig {
                                 "/error",
                                 "/dev/**",
                                 "/api/v1/auth/**",
-                                "/api/v1/tenants/*/register"
+                                "/api/v1/tenants/*/register",
+                                "/api/v1/tenants/*/public"
                         ).permitAll()
                         .requestMatchers("/api/v1/tenants/**").hasRole("SUPERADMIN")
                         .requestMatchers("/api/v1/programs/**").authenticated()
